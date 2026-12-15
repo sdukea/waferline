@@ -1,0 +1,21 @@
+services:
+  neo4j:
+    image: neo4j:5-community
+    ports: ["7474:7474", "7687:7687"]
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-waferline-dev}
+      NEO4J_PLUGINS: '["apoc"]'
+    volumes: [neo4j_data:/data]
+
+  postgres:            # used from Day 2 (pgvector)
+    image: pgvector/pgvector:pg17
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_USER: waferline
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-waferline-dev}
+      POSTGRES_DB: waferline
+    volumes: [pg_data:/var/lib/postgresql/data]
+
+volumes:
+  neo4j_data:
+  pg_data:
