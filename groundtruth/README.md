@@ -13,7 +13,7 @@ Never regenerate it with a model.
     {"doc_id": "nvda-10k-2026", "quote": "We utilize foundries, such as TSMC, ..."},
     {"doc_id": "tsm-20f-2025",  "quote": "...fabs located in Taiwan, ..."}
   ],
-  "hops": ["NVIDIA -[MANUFACTURED_BY]-> TSMC", "TSMC -[OPERATES]-> Facility -[LOCATED_IN]-> Country"],
+  "hops": ["TSMC -[MANUFACTURES_FOR]-> NVIDIA", "TSMC -[OPERATES]-> Facility -[LOCATED_IN]-> Country"],
   "notes": ""
 }
 ```
@@ -22,5 +22,5 @@ Never regenerate it with a model.
 - `evidence[].quote` must appear **verbatim** in `data/parsed/{doc_id}.json`. It is matched against chunks
   by text, so the set survives any re-chunking.
 - `out_of_scope`: `evidence` is `[]` and `answer` is `"REFUSE"`.
-- `hops`: the graph path you expect; it is used in Day 5 error analysis to tell retrieval failure
+- `hops`: the graph path you expect; it is used in Phase 5 error analysis to tell retrieval failure
   from graph-extraction failure.

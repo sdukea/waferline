@@ -4,8 +4,9 @@
 the semiconductor supply chain. It answers multi-hop questions such as *"Which of NVIDIA's foundry
 suppliers have fabs in a country that NVIDIA lists as a geopolitical risk?"*
 
-**Groundtruth** is Waferline's measurement layer: a golden set, retrieval metrics, config
-comparisons, and a CI gate. Waferline's claims are only as good as Groundtruth's numbers.
+**Groundtruth** will be Waferline's measurement layer: a golden set, retrieval metrics, config
+comparisons, and a CI gate. **It's deferred until Waferline ships.** Until then, the repo keeps only
+the eval pieces Project 1's own spec requires: a labeled question set (Phase 1) and recall@k (Phase 2).
 
 Source specs: BASWE *Build These Six Projects* (Project 1) + *Six projects that prove you can do
 the job* (Project 04, Groundtruth).
@@ -31,37 +32,68 @@ The finished README opens with this table and nothing else above it:
 
 ---
 
-## One day per phase
+## Schedule: 1.5-hour sessions
 
-| Day | Waferline | Groundtruth | Done when |
-|---|---|---|---|
-| **1** | Corpus, ontology, chunking, Claude extraction, entity resolution, `MERGE` into Neo4j | **Golden set**: write the 50 questions *while you read* and record each one's evidence passage | Graph is queryable in Neo4j Browser, re-running ingest changes nothing, `golden_set.jsonl` has 50 rows |
-| **2** | Embed the same chunks into pgvector (HNSW), using shared chunk ids | **Scorers**: recall@k, MRR, nDCG. **3 comparisons**: chunk size, hybrid vs dense, reranker on/off. Pick the vector config | Results table + a written recommendation stating the tradeoff |
-| **3** | Router (small model → enum + low-confidence fallback), Cypher **template library**, routing log | **CI gate** wired: a PR fails if recall@10 drops > 1 pt. Demonstrate it failing on a deliberately bad change | Router decisions logged; the gate has blocked one bad change |
-| **4** | Merge graph paths + passages into one context, citation per claim, reject citations to chunks you didn't retrieve. FastAPI endpoint | Gate stays green through every router/merge change | `POST /ask` returns an answer with validated citations |
-| **5** | Benchmark vs vector-only baseline: accuracy by hop count, latency, cost per query, one-time graph build cost | **Error analysis** of the 5 queries that still fail, and why (retrieval failure vs generation failure) | README opens with the table; "What didn't work" section written |
+You work in **1.5-hour sessions**, so phases are measured in sessions, not days. The total is about
+32 sessions (≈48 hours). That matches the guide's own estimate of 3–4 weeks at 10–12 hours a week,
+so at one session a day expect roughly **5 weeks**. Phase 1 is the biggest; the guide warns it
+always runs long.
 
-The guide estimates 3–4 weeks part time for this project. One day per phase is aggressive, so
-each phase brief has a **must-ship** and a **stretch** list. Ship the must-ship part and move on.
+| Phase | Sessions | Waferline | Eval work kept now | Done when |
+|---|---|---|---|---|
+| **1** | ~12 | Corpus, ontology, chunking, Claude extraction, entity resolution, `MERGE` into Neo4j | **Question set**: write questions *while you read*, each with its evidence quote (aim for 50; 20 is the floor) | Graph is queryable in Neo4j Browser, re-running ingest changes nothing, `golden_set.jsonl` has ≥20 rows |
+| **2** | ~5 | Embed the same chunks into pgvector (HNSW), using shared chunk ids. Tune `ef_search` | **recall@k** on the question set, as the guide requires before building the router | recall@k reported for the chosen setup |
+| **3** | ~5 | Router (small model → enum + low-confidence fallback), Cypher **template library**, routing log | n/a | Router decisions logged |
+| **4** | ~5 | Merge graph paths + passages into one context, citation per claim, reject citations to chunks you didn't retrieve. FastAPI endpoint | n/a | `POST /ask` returns an answer with validated citations |
+| **5** | ~5 | Benchmark vs vector-only baseline: accuracy by hop count, latency, cost per query, one-time graph build cost. Grow the question set to 50–100 | n/a | README opens with the table; "What didn't work" section written |
+
+### Groundtruth: deferred until Waferline ships
+
+When you come back to it, it plugs into the finished system and reuses the question set and
+recall@k from above:
+- MRR and nDCG, reported per question category
+- Three config comparisons (chunk size, hybrid vs dense, reranker on/off) + a written recommendation
+- A CI gate that fails a PR when recall@10 drops by more than 1 point, demonstrated on a bad change
+- Error analysis of the 5 queries that still fail (retrieval failure vs generation failure)
+
+### How a 1.5-hour session runs
+
+| Minutes | What you do |
+|---|---|
+| 0–15 | **Theory:** one reading from that session's slot in the phase brief. Notes in your own words. |
+| 15–20 | **Decide:** write the step's decision in `decisions.md` before coding. |
+| 20–75 | **Build:** the smallest version that runs, then the step's Check. |
+| 75–90 | **Close:** commit, and write one line in `decisions.md` on where you stopped and what's next. |
+
+That last line is how you pick up cleanly tomorrow without spending 20 minutes remembering where you were.
+
+**Thin slice first.** Phase 1 runs on **3 filings** (NVIDIA, AMD, TSMC) all the way into Neo4j before
+you add the other 7. Two of them name the third as their foundry, so even the small graph has real
+two-hop paths. You'll have a working pipeline after ~10 sessions instead of a perfect downloader and
+nothing else, and scaling to 10 filings is then a loop change.
+
+Each phase brief has a **must-ship** and a **stretch** list. Ship the must-ship part and move on.
 
 ## Repo layout (grows as you go)
 
 ```
 waferline/
-  ingest/        # Day 1: fetch, parse, chunk
-  extract/       # Day 1: ontology, Claude extraction, resolution
-  graph/         # Day 1: Neo4j writer · Day 3: Cypher templates
-  vector/        # Day 2: embeddings + pgvector
-  router/        # Day 3
-  answer/        # Day 4: merge + citations
-  api/           # Day 4: FastAPI
+  ingest/        # Phase 1: fetch, parse, chunk
+  extract/       # Phase 1: ontology, Claude extraction, resolution
+  graph/         # Phase 1: Neo4j writer · Phase 3: Cypher templates
+  vector/        # Phase 2: embeddings + pgvector
+  router/        # Phase 3
+  answer/        # Phase 4: merge + citations
+  api/           # Phase 4: FastAPI
 groundtruth/
-  golden_set.jsonl   # Day 1: versioned dataset, reviewed by you
-  metrics.py         # Day 2
-  compare.py         # Day 2
-  gate.py            # Day 3
+  golden_set.jsonl   # Phase 1: versioned dataset, reviewed by you
+  metrics.py         # Phase 2: recall@k (MRR/nDCG later)
+  compare.py         # deferred
+  gate.py            # deferred
 docs/
-  phase-1.md ... phase-5.md   # daily briefs
+  design.md                   # architecture, invariants, why each technology
+  learning-path.md            # theory + reading list for each phase
+  phase-1.md ... phase-5.md   # phase briefs (line-by-line guide: see phase-1.md)
   decisions.md                # every tradeoff you made, one line each
 data/                         # gitignored: raw filings, caches
 ```
