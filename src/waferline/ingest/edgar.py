@@ -15,6 +15,8 @@ SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
 # {cik:010d} pads the integer with zeros to 10 digits, because we need CIK0001045810, not CIK1045810
 
 """
+The idea:
+
 SUBMISSIONS_URL.format(cik=1045810)
 → "https://data.sec.gov/submissions/CIK0001045810.json"
 """
@@ -44,10 +46,8 @@ def latest_filing(client: httpx.Client, cik: int, form: str) -> dict:
         recent['filingDate'],
         recent['reportDate']
     )
-
-    """
-    filings.recent is a columnar; zip() turns the column back into rows
-    """
+    # filings.recent is a columnar; zip() turns the column back into rows
+    
 
     for row_form, accession, document, filing_date, report_date in rows:
         if row_form == form:
