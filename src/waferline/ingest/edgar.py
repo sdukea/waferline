@@ -63,3 +63,51 @@ def latest_filing(client: httpx.Client, cik: int, form: str) -> dict:
             }
 
     raise LookupError(f"No {form} found for CIK {cik}")
+
+def make_doc_id(prefix: str, form: str, fiscal_year: int) -> str:
+    return f"{prefix}-{form.lower().replace('-', '')}-{fiscal_year}"
+    # example: tsm-20f-2025
+
+def download(client: httpx.Client, company: Company) -> str:
+    existing = sorted(RAW_DIR.glob(f"{company.prefix}-*.html"))
+    """
+    - RAW_DIR.glob() - looks into the RAW_DIR
+    - sorted() - puts the matches in alphabetical order
+    - -*.html - a wildcard (any text can go at the place of '*')
+    """
+    if existing:
+        print(f"skip {existing[-1].stem} (already downloaded)")
+        return existing[-1].stem
+
+    filing = latest_filing(client, company.cik, company.form)
+    time.sleep(REQUEST_PAUSE_S)
+
+    doc_id = make_doc_id(company.prefix, company.form, filing['fiscal_year'])
+    html_path = RAW_DIR / f"{doc_id}.html"
+
+    url = ARCHIVE_URL.format(
+        cik=company.cik,
+        accession=filing['accession'].replace("-", ""),
+        document=filing['primary_document']
+    )
+
+    response = client.get(url)
+    response.raise_for_status()
+    time.sleep(REQUEST_PAUSE_S)
+
+    RAW_DIR.mkdir(parents=True, exist_ok=True)
+    html_path.write_bytes(response.content)
+    meta = {**filing, "doc_id": doc_id, "prefix": company.prefix, "source_url": url}
+    (RAW_DIR / f"{doc_id}.meta.json").write_text(json.dumps(meta, indent=2))
+
+    print(f"saved {doc_id} ({len(response.content) / 1e6:.1f} MB)")
+    return doc_id
+
+def main() -> None:
+    with make_client() as client:
+        for company in active_companies():
+            download(client, company)
+
+if __name__ == '__main__':
+    main()
+
