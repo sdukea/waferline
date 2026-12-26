@@ -103,6 +103,7 @@ def download(client: httpx.Client, company: Company) -> str:
     response = client.get(url)
     response.raise_for_status()
     time.sleep(REQUEST_PAUSE_S)
+    # Get raw bytes
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     html_path.write_bytes(response.content)
