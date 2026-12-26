@@ -23,6 +23,15 @@ SUBMISSIONS_URL.format(cik=1045810)
 
 ARCHIVE_URL = "https://www.sec.gov/Archives/edgar/data/{cik}/{accession}/{document}"
 
+"""
+The idea:
+
+Archives/edgar/data/
+└── 1045810/                      ← NVIDIA's folder
+    └── 000104581026000021/       ← the folder for this one filing
+        └── nvda-20260125.htm     ← the report
+"""
+
 REQUEST_PAUSE_S = 0.15
 # well-kept under SEC's limit of 10 requests per second
 
