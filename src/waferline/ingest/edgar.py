@@ -56,7 +56,7 @@ def latest_filing(client: httpx.Client, cik: int, form: str) -> dict:
                 "cik": cik,
                 "form": form,
                 "accession": accession,
-                "primary_doc": document,
+                "primary_document": document,
                 "filing_date": filing_date,
                 "report_date": report_date,
                 "fiscal_year": int(report_date[:4])
